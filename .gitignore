@@ -1,0 +1,35 @@
+# CMake build output
+/build/
+/cmake-build-*/
+/CMakeFiles/
+/CMakeCache.txt
+/cmake_install.cmake
+/compile_commands.json
+/build.ninja
+/Makefile
+
+# Common STM32CubeIDE build output
+/Debug/
+/Release/
+/.metadata/
+/.settings/
+
+# Compiled objects and firmware images
+*.o
+*.obj
+*.d
+*.su
+*.elf
+*.axf
+*.out
+*.hex
+*.bin
+*.srec
+*.map
+*.lst
+
+# Debugger and probe output
+*.log
+
+# Host-specific VS Code settings
+/.vscode/
