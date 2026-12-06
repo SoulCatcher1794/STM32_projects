@@ -17,26 +17,32 @@
  */
 #include <stdint.h>
 
-// Peripheral base address
-#define PERIPH_BASE (0x40000000UL)
+// Register definitions
+typedef struct {
+    volatile uint32_t MODER; // Mode register
+    volatile uint32_t OTYPER; // Output type register
+    volatile uint32_t OSPEEDR; // Output speed register
+    volatile uint32_t PUPDR; // Pull-up/pull-down register
+    volatile uint32_t IDR; // Input data register
+    volatile uint32_t ODR; // Output data register
+    volatile uint32_t BSRR; // Bit set/reset register
+    volatile uint32_t LCKR; // Configuration lock register
+    volatile uint32_t AFRL; // Alternate function registers (low)
+    volatile uint32_t AFRH; // Alternate function registers (high)
+} GPIO_TypeDef;
 
-// AHB1 peripheral address
-#define AHB1PERIPH_OFFSET (0x20000UL)
-#define AHB1PERIPH_BASE (PERIPH_BASE + AHB1PERIPH_OFFSET)
+typedef struct {
+    volatile uint32_t DUMMY[12]; // Placeholder for other RCC registers before AHB1ENR
+    volatile uint32_t AHB1ENR; // AHB1 peripheral clock enable register (0x30)
+} RCC_TypeDef;
 
-// GPIOD Registers
-#define GPIOD_OFFSET (0x0C00UL)
-#define GPIOD_BASE  (AHB1PERIPH_BASE + GPIOD_OFFSET)
-#define MODER_OFFSET (0x00UL)
-#define ODR_OFFSET   (0x14UL)
-#define GPIOD_MODER (*(volatile uint32_t *)(GPIOD_BASE + MODER_OFFSET))
-#define GPIOD_ODR   (*(volatile uint32_t *)(GPIOD_BASE + ODR_OFFSET))
+// Base addresses definition
+#define GPIOD_BASE (0x40020C00UL)
+#define RCC_BASE (0x40023800UL)
 
-// RCC (Reset and Clock Control) registers
-#define RCC_OFFSET (0x3800UL)
-#define RCC_BASE    (AHB1PERIPH_BASE + RCC_OFFSET)
-#define AHB1ENR_OFFSET (0x30UL)
-#define RCC_AHB1ENR (*(volatile uint32_t *)(RCC_BASE + AHB1ENR_OFFSET))
+// Peripheral pointer definitions
+#define GPIOD ((GPIO_TypeDef *)GPIOD_BASE)
+#define RCC ((RCC_TypeDef *)RCC_BASE)
 
 // Bit masks
 #define GPIOD_CLK_EN (1UL << 3) // GPIOD clock enable bit in RCC_AHB1ENR
@@ -44,17 +50,19 @@
 
 int main(void){
     // Enable GPIOD clock
-    RCC_AHB1ENR |= GPIOD_CLK_EN;
-    uint32_t temp = RCC_AHB1ENR; // Read back to ensure the clock is enabled
-    (void)temp; // Prevent unused variable warning
-
+    RCC->AHB1ENR |= GPIOD_CLK_EN;
+    // Read back to ensure the clock is enabled
+    uint32_t temp = RCC->AHB1ENR;
+    // Prevent unused variable warning
+    (void)temp; 
     // Configure PD12 as output
-    GPIOD_MODER = (GPIOD_MODER & ~(3UL << (2*12))) | (1UL << (2*12)); // Clear mode bits for PD12 and set as output
+    GPIOD->MODER = (GPIOD->MODER & ~(3UL << (2*12))) | (1UL << (2*12));
     
     /* Loop forever */
 	while(1){
         // Toggle PD12 output
-        GPIOD_ODR ^= PD12_ENABLE;
-        for(volatile int i = 0; i < 100000; i++); // Simple delay loop
+        GPIOD->ODR ^= PD12_ENABLE;
+        for(int i = 0; i < 100000; i++); // Simple delay loop
     }
+
 }
