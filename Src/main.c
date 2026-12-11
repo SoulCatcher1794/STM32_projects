@@ -15,54 +15,26 @@
  *
  ******************************************************************************
  */
-#include <stdint.h>
-
-// Register definitions
-typedef struct {
-    volatile uint32_t MODER; // Mode register
-    volatile uint32_t OTYPER; // Output type register
-    volatile uint32_t OSPEEDR; // Output speed register
-    volatile uint32_t PUPDR; // Pull-up/pull-down register
-    volatile uint32_t IDR; // Input data register
-    volatile uint32_t ODR; // Output data register
-    volatile uint32_t BSRR; // Bit set/reset register
-    volatile uint32_t LCKR; // Configuration lock register
-    volatile uint32_t AFRL; // Alternate function registers (low)
-    volatile uint32_t AFRH; // Alternate function registers (high)
-} GPIO_TypeDef;
-
-typedef struct {
-    volatile uint32_t DUMMY[12]; // Placeholder for other RCC registers before AHB1ENR
-    volatile uint32_t AHB1ENR; // AHB1 peripheral clock enable register (0x30)
-} RCC_TypeDef;
-
-// Base addresses definition
-#define GPIOD_BASE (0x40020C00UL)
-#define RCC_BASE (0x40023800UL)
-
-// Peripheral pointer definitions
-#define GPIOD ((GPIO_TypeDef *)GPIOD_BASE)
-#define RCC ((RCC_TypeDef *)RCC_BASE)
-
-// Bit masks
-#define GPIOD_CLK_EN (1UL << 3) // GPIOD clock enable bit in RCC_AHB1ENR
-#define PD12_ENABLE (1UL << 12) // Mask for PD12 in ODR (output data register)
+#include "gpio.h"
+#include "tim.h"
 
 int main(void){
-    // Enable GPIOD clock
-    RCC->AHB1ENR |= GPIOD_CLK_EN;
-    // Read back to ensure the clock is enabled
-    uint32_t temp = RCC->AHB1ENR;
-    // Prevent unused variable warning
-    (void)temp; 
-    // Configure PD12 as output
-    GPIOD->MODER = (GPIOD->MODER & ~(3UL << (2*12))) | (1UL << (2*12));
-    
-    /* Loop forever */
-	while(1){
-        // Toggle PD12 output
-        GPIOD->ODR ^= PD12_ENABLE;
-        for(int i = 0; i < 100000; i++); // Simple delay loop
-    }
+	// Initialize push button
+	button_init();
+	// Initialize LED
+	led_init();
+    // Initialize timer
+	tim2_1hz_init();
 
+	while(1){
+		bool btn_state = get_btn_state();
+		// Toggle LED every second if button is pressed
+		if (btn_state){
+		    led_toggle();
+			// Wait for 1 second using timer
+			while( !(TIM2->SR & SR_UIF) ){}
+			// Clear update interrupt flag (UIF)
+			TIM2->SR &= ~SR_UIF;
+        }
+	}
 }
